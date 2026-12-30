@@ -1,0 +1,38 @@
+name: Tests
+
+# Everything here is done in under a minute. Keep it so.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {ruby: "3.2", rack: "~> 2.2"}
+          - {ruby: "3.3", rack: ">= 3"}
+          - {ruby: "3.4", rack: ">= 3"}
+          - {ruby: "4.0", rack: ">= 3"}
+    env: {RACK: "${{ matrix.rack }}"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: "${{ matrix.ruby }}", bundler-cache: true}
+      - run: docker run -d -p 6379:6379 redis:8-alpine
+      - run: bundle exec rake
+        env: {REDIS_URL: "redis://localhost:6379/9"}
+      - if: matrix.ruby == '4.0'
+        run: bundle exec rubocop && gem build scraper-check.gemspec && gem install ./scraper-check-*.gem && scraper-check --help

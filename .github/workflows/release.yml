@@ -1,0 +1,26 @@
+# Publish a release on GitHub (a tag like v0.2.0), and it goes to RubyGems. No password or key:
+# RubyGems trusts exactly this file in this repository.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: rubygems
+    permissions: {contents: read, id-token: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: "4.0"}
+      - name: The tag must be the version
+        env: {TAG: "${{ github.event.release.tag_name }}"}
+        run: grep -q "\"${TAG#v}\"" lib/scraper_check/version.rb || { echo "::error::the tag $TAG is not the version in version.rb"; exit 1; }
+      - run: gem build scraper-check.gemspec
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
+      - run: gem push scraper-check-*.gem

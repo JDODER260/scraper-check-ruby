@@ -1,0 +1,12 @@
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  TargetRubyVersion: 3.2
+Layout/EndOfLine: {EnforcedStyle: lf}
+Layout/LineLength: {Max: 170}
+Layout/SpaceInsideHashLiteralBraces: {EnforcedStyle: no_space}
+Layout/FirstHashElementIndentation: {Enabled: false}
+Metrics: {Enabled: false}
+Naming: {Enabled: false}
+Style: {Enabled: false}
+Gemspec/RequireMFA: {Enabled: false}
