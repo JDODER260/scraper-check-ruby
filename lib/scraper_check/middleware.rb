@@ -16,7 +16,13 @@ module ScraperCheck
       path = Percent.encode("#{prefix}#{env["PATH_INFO"].to_s.empty? ? "/" : env["PATH_INFO"]}", /[^\x21-\x7e]/n) # most servers have it encoded already
       Request.new(env["REQUEST_METHOD"], query.empty? ? path : "#{path}?#{query}",
                   https: env["rack.url_scheme"] == "https", remote: env["REMOTE_ADDR"], headers: headers, prefix: prefix, nonce: nonce,
-                  native: native || (defined?(Rack::Request) ? Rack::Request.new(env) : env)) { |most| env["rack.input"]&.read(most) }
+                  native: native || (defined?(Rack::Request) ? Rack::Request.new(env) : env)) { |most| body(env, most) }
+    end
+
+    # Somebody before us (Rack::MethodOverride, for one) may have read the form already. It can't be read twice.
+    def self.body(env, most)
+      read = env["rack.request.form_hash"]
+      read ? URI.encode_www_form(read.select { |_, value| value.is_a?(String) }) : env["rack.input"]&.read(most)
     end
 
     attr_reader :checker

@@ -6,15 +6,22 @@ require "rack/lint"
 require "rack/mock"
 
 class RackTest < Case
-  def setup
+  def setup(before = ->(app) { app })
     checker = make(signed_in: ->(request) { request.params["member"] == "yes" })
     site = ->(env) { [200, {"content-type" => "text/plain"}, ["the page #{env["rack.input"]&.read}"]] }
-    @app = Rack::MockRequest.new(Rack::Lint.new(ScraperCheck::Middleware.new(Rack::Lint.new(site), checker)))
+    @app = Rack::MockRequest.new(Rack::Lint.new(before.call(ScraperCheck::Middleware.new(Rack::Lint.new(site), checker))))
   end
 
   def ask(method, path, address, **more)
     env = {**BROWSER, "X-Real-IP" => address}.transform_keys { |name| "HTTP_#{name.upcase.tr("-", "_")}" }
     @app.request(method, path, "REMOTE_ADDR" => "127.0.0.1", **env, **more)
+  end
+
+  def test_when_somebody_read_the_form_first
+    require "rack/method_override"
+    setup(->(app) { Rack::MethodOverride.new(app) })
+    passed = ask("POST", HUMAN, CLOUD, "CONTENT_TYPE" => "application/x-www-form-urlencoded", input: "cf-turnstile-response=good&next=/a")
+    assert_equal [303, "/a"], [passed.status, passed["location"]]
   end
 
   def test_a_site
