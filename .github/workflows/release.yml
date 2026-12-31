@@ -23,4 +23,6 @@ jobs:
         run: grep -q "\"${TAG#v}\"" lib/scraper_check/version.rb || { echo "::error::the tag $TAG is not the version in version.rb"; exit 1; }
       - run: gem build scraper-check.gemspec
       - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        # The JDODER260 account on RubyGems (public): it owns the gem that the first release makes.
+        with: {owner: "260656"}
       - run: gem push scraper-check-*.gem
